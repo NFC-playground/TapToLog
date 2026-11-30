@@ -13,10 +13,13 @@ struct UserDTO: Codable, Identifiable, Hashable {
     let id: UUID
     let name: String
     let createdAt: Date
+    /// Unique (case-insensitive) handle for finding friends. Nil until the user sets one.
+    var username: String? = nil
     
     enum CodingKeys: String, CodingKey {
         case id
         case name
         case createdAt = "created_at"
+        case username
     }
 }

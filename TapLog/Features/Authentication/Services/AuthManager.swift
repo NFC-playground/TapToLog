@@ -68,10 +68,20 @@ class AuthManager: ObservableObject {
             ?? user.email?.components(separatedBy: "@").first
             ?? "User"
 
+        let username = user.userMetadata["username"]?.stringValue
+
         do {
-            try await userService.ensureUserExists(
-                UserDTO(id: user.id, name: name, createdAt: Date())
-            )
+            do {
+                try await userService.ensureUserExists(
+                    UserDTO(id: user.id, name: name, createdAt: Date(), username: username)
+                )
+            } catch where UserService.isUniqueViolation(error) && username != nil {
+                // Someone took the username between sign-up and confirmation.
+                // Still create the profile; they can pick another in Edit Profile.
+                try await userService.ensureUserExists(
+                    UserDTO(id: user.id, name: name, createdAt: Date())
+                )
+            }
         } catch {
             print("❌ Could not create profile row: \(error)")
         }
@@ -87,18 +97,27 @@ class AuthManager: ObservableObject {
     }
 
     /// Sign up a new user with email and password
-    func signUp(email: String, password: String, name: String) async throws -> SignUpResult {
+    func signUp(email: String, password: String, name: String, username: String) async throws -> SignUpResult {
         isLoading = true
         defer { isLoading = false }
         errorMessage = nil
 
+        let username = username.trimmingCharacters(in: .whitespacesAndNewlines)
+
         do {
+            // No session yet, so this goes through a database function (see the migration).
+            guard try await userService.isUsernameAvailable(username) else {
+                throw ProfileError.usernameTaken
+            }
             
             // TODO: add redirect URLoncef email confirmation setup
             let response = try await client.auth.signUp(
                 email: email,
                 password: password,
-                data: ["name": .string(name)] // Store name in user metadata
+                data: [
+                    "name": .string(name), // Stored in user metadata; copied to profiles once signed in
+                    "username": .string(username)
+                ]
             )
 
             // The auth state listener updates currentUser / isAuthenticated

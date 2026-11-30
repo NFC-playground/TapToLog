@@ -72,3 +72,19 @@ struct SessionStatsTests {
         #expect(DurationFormat.short(seconds) == expected)
     }
 }
+
+struct UsernameTests {
+    @Test(arguments: ["abc", "Elissa", "user_name_1", "a1b2c3", "ABCDEFGHIJKLMNOPQRST"])
+    func acceptsValid(_ name: String) {
+        #expect(Username.validationMessage(for: name) == nil)
+    }
+
+    @Test(arguments: ["", "ab", "ABCDEFGHIJKLMNOPQRSTU", "has space", "dash-ed", "emoji😀ok", "café_x", "a@b"])
+    func rejectsInvalid(_ name: String) {
+        #expect(Username.validationMessage(for: name) != nil)
+    }
+
+    @Test func ignoresSurroundingWhitespace() {
+        #expect(Username.validationMessage(for: "  elissa  ") == nil)
+    }
+}
