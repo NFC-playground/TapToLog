@@ -73,20 +73,23 @@ final class TimerStore: ObservableObject {
     
     @discardableResult
     // homeview will use the bool bnut the NFC caller might not so we want the result to be discardable
-    func stop() async Bool {
+    func stop() async -> Bool {
         // stop the timer when there is a currently running timer and we are not saving anything
         guard let timer = runningTimer, !isSaving
         else { return false }
         
+        isSaving = true
+        defer { isSaving = false }
+        
         do {
             _ = try await sessionService.createSession(
-                userId:timer.userId,
-                timer.activityId,
+                userId: timer.userId,
+                activityId: timer.activityId,
                 nfcTagId: nil,
                 date: timer.startedAt,
                 duration: Date.now.timeIntervalSince(timer.startedAt)
             )
-            // erases in-progress timer from UserDefaults (disk) and 
+            // erases in-progress timer from UserDefaults (disk) and
             clear()
             return true
         }
