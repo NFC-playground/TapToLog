@@ -10,6 +10,7 @@ import SwiftData
 
 struct SettingsView: View {
     @EnvironmentObject var authManager: AuthManager
+    @EnvironmentObject var timerStore: TimerStore
     
     @State private var showingClearConfirmation = false
     
@@ -19,7 +20,16 @@ struct SettingsView: View {
                 Section("Account") {
                     LabeledContent("Signed in as", value: authManager.currentUserEmail ?? "—")
                     Button("Sign Out", role: .destructive) {
-                        Task { try? await authManager.signOut() }
+                        Task {
+                            do {
+                                try await authManager.signOut()
+                                // Only reached if sign-out succeeded.
+                                timerStore.clear()
+                            } catch {
+                                // Sign-out failed: the user is still signed in, so keep their timer.
+                                // AuthManager.signOut() already stored the error in authManager.errorMessage.
+                            }
+                        }
                     }
                 }
                 // list of activities
@@ -30,7 +40,7 @@ struct SettingsView: View {
                         Label("Activities", systemImage: "list.bullet")
                     }
                 }
-
+                
             }
             .navigationTitle("Settings")
         }
@@ -41,4 +51,5 @@ struct SettingsView: View {
     SettingsView()
         .environmentObject(AuthManager())
         .environmentObject(ActivityStore())
+        .environmentObject(TimerStore())
 }

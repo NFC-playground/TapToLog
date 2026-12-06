@@ -13,6 +13,7 @@ struct ContentView: View {
     // Created here (not in TapLogApp) so it's thrown away on sign-out:
     // ContentView only exists while a user is signed in.
     @StateObject private var activityStore = ActivityStore()
+    @StateObject private var timerStore = TimerStore()
 
     var body: some View {
         TabView {
@@ -32,6 +33,7 @@ struct ContentView: View {
         // env obj makes store available to everything inside it
         // i.e. the settings and home tab get the same instance - activities array
         .environmentObject(activityStore)
+        .environmentObject(timerStore)
         // Load once for whichever tab opens first; re-runs if the user changes.
         .task(id: authManager.currentUserId) {
             guard let userId = authManager.currentUserId else { return }
