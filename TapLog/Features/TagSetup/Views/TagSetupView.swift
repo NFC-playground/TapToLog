@@ -8,10 +8,23 @@
 import SwiftUI
 
 struct TagSetupView: View {
+    @State private var scanner = NFCSpikeScanner()   // SPIKE – delete later
+    @State private var lastResult = "No scan yet"     // SPIKE – delete later
+
     var body: some View {
         NavigationStack {
-            Text("NFC Tags")
-                .navigationTitle("NFC Tags")
+            VStack(spacing: 16) {
+                Text(lastResult)
+                    .multilineTextAlignment(.center)
+                    .padding()
+
+                Button("Scan tag (spike)") {
+                    scanner.onResult = { lastResult = $0 }
+                    scanner.begin()
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .navigationTitle("NFC Tags")
         }
     }
 }
