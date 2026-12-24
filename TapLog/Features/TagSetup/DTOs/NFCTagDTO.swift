@@ -9,24 +9,22 @@ import Foundation
 
 struct NFCTagDTO: Codable, Identifiable, Hashable {
     let id: UUID
-    let tagIdentifier: String
     let name: String
     let createdAt: Date
-    let ownerId: UUID?
+    let userId: UUID
     let defaultActivityId: UUID?
     
     // Optional: embedded objects when doing joins
-    var owner: UserDTO?
     var defaultActivity: ActivityDTO?
     
+    // coding keys are an enum that translate between swift names and json names
+    //
     enum CodingKeys: String, CodingKey {
         case id
-        case tagIdentifier = "tag_identifier"
         case name
         case createdAt = "created_at"
-        case ownerId = "owner_id"
+        case userId = "user_id"
         case defaultActivityId = "default_activity_id"
-        case owner
         case defaultActivity = "default_activity"
     }
 }
