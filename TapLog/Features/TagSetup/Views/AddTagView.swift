@@ -12,6 +12,9 @@ import SwiftUI
 
 struct AddTagView: View {
     
+    @EnvironmentObject var authManager: AuthManager
+    private let tagService = NFCTagService()
+    
     var writer: TagWriter = FakeTagWriter()
     @State private var showWriteError = false
     // closes the screen we are on (here, the sheet)
@@ -48,14 +51,24 @@ struct AddTagView: View {
     }
     
     private func addTag (named name: String) async {
+        // stop here if nobody is signed in
+        guard let userId = authManager.currentUserId else { return }
         let tagId = UUID()
         print("Writing ")
         do {
             try await writer.write(tagId: tagId)
-            print ("Added \(name)")
+            // only reached if the sticker write succeeded
+            let newTag = NewNFCTag(
+                id: tagId,
+                name: name,
+                userId: userId,
+                defaultActivityId: nil
+            )
+            let savedTag = try await tagService.createNewTag(newTag)
+            print("Saved \(savedTag.name)")
             dismiss()
         } catch {
-           print("Could not write the tag: \(error.localizedDescription)")
+           print("Could not add the tag: \(error)")
             showWriteError = true
         }
     }
@@ -63,8 +76,10 @@ struct AddTagView: View {
 
 #Preview("Success") {
     AddTagView(writer: FakeTagWriter())
+        .environmentObject(AuthManager())
 }
 
 #Preview("Failure") {
     AddTagView(writer: FailingTagWriter())
+        .environmentObject(AuthManager())
 }
