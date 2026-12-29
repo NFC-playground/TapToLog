@@ -18,6 +18,11 @@ struct SettingsView: View {
             List {
                 Section("Account") {
                     LabeledContent("Signed in as", value: authManager.currentUserEmail ?? "—")
+                    NavigationLink {
+                        EditProfileView()
+                    } label: {
+                        Label("Edit Profile", systemImage: "person.crop.circle")
+                    }
                     Button("Sign Out", role: .destructive) {
                         Task { try? await authManager.signOut() }
                     }

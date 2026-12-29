@@ -104,6 +104,45 @@ class UserService: ObservableObject {
             .value
     }
 
+    /// Update the display name and username. Pass nil to leave the username unset.
+    /// Throws `ProfileError.usernameTaken` if someone else already has it.
+    func updateProfile(userId: UUID, name: String, username: String?) async throws -> UserDTO {
+        struct ProfileUpdate: Encodable {
+            let name: String
+            let username: String?
+        }
+
+        do {
+            return try await client
+                .from("profiles")
+                .update(ProfileUpdate(name: name, username: username))
+                .eq("id", value: userId.uuidString)
+                .select()
+                .single()
+                .execute()
+                .value
+        } catch {
+            throw Self.mapUsernameConflict(error)
+        }
+    }
+
+    /// True if no one is using `username` (compared case-insensitively).
+    func isUsernameAvailable(_ username: String) async throws -> Bool {
+        try await client
+            .rpc("is_username_available", params: ["candidate": username])
+            .execute()
+            .value
+    }
+
+    /// Postgres reports a unique-index violation as code 23505.
+    static func isUniqueViolation(_ error: Error) -> Bool {
+        (error as? PostgrestError)?.code == "23505"
+    }
+
+    private static func mapUsernameConflict(_ error: Error) -> Error {
+        isUniqueViolation(error) ? ProfileError.usernameTaken : error
+    }
+
     // MARK: - Delete Methods
 
     /// Delete a user by ID
